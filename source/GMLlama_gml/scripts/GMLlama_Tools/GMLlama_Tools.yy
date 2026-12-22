@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMLlama_Tools",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMLlama_Tools",
+  "parent":{"name":"GMLlama","path":"folders/GMLlama.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

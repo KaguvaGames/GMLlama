@@ -1,0 +1,16 @@
+# downloads
+_dl/
+# build trees
+**/source/out/
+**/source/build/
+output/
+# binaries built by CMake into the extension folder
+source/GMLlama_gml/extensions/GMLlama/*.pdb
+source/GMLlama_gml/extensions/GMLlama/*.lib
+source/GMLlama_gml/extensions/GMLlama/*.exp
+# llama.cpp: tools/fetch_llama.sh; models: tools/fetch_models.sh
+source/GMLlama_gml/extensions/GMLlama/source/third_party/llama/
+source/GMLlama_gml/extensions/GMLlama/source/third_party/dl/
+.DS_Store
+__pycache__/
+source/GMLlama_gml/datafiles/llama/models/

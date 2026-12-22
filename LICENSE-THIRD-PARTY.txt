@@ -1,0 +1,67 @@
+What is inside GMLlama, and its licences. Give this file with your game, or show its text.
+
+===============================================================================
+llama.cpp 1.2.0 and ggml          https://github.com/ggml-org/llama.cpp
+In the libraries of every platform (also the HTML5 worker). MIT License:
+
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================
+JSON for Modern C++ (nlohmann/json), part of llama.cpp          https://github.com/nlohmann/json
+In the libraries of every platform. MIT License:
+
+MIT License
+
+Copyright (c) 2013-2025 Niels Lohmann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+===============================================================================
+Models
+
+GMLlama has no model in it. A model you ship has its own licence: see docs/MODELS.md. The demo's models:
+- SmolLM 135M Instruct (Hugging Face): Apache License 2.0, https://huggingface.co/HuggingFaceTB/smollm-135M-instruct-v0.2-Q8_0-GGUF
+- bge-small-en-v1.5 (BAAI, converted by ggml-org): MIT License, https://huggingface.co/ggml-org/bge-small-en-v1.5-Q8_0-GGUF
+- Qwen2.5 0.5B Instruct (Qwen team, Alibaba): Apache License 2.0, https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF
+The text of the Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0.txt
+
+===============================================================================
+Only in the demo, not needed in a game
+
+- Font Noto Sans: SIL Open Font License 1.1, docs/licenses/NotoSans-OFL.txt.

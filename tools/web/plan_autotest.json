@@ -1,0 +1,1 @@
+{"timeout": 3000000, "steps": [{"wait": 4000}, {"until": "screenshot selftest", "timeout": 2400000}, {"shot": "selftest"}, {"until": "screenshot innkeeper", "timeout": 600000}, {"shot": "innkeeper"}, {"until": "screenshot tools", "timeout": 600000}, {"shot": "tools"}, {"until": "screenshot menu", "timeout": 120000}, {"shot": "menu"}, {"until": "done RESULT", "timeout": 120000}]}

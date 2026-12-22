@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMLlama_API",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMLlama_API",
+  "parent":{"name":"GMLlama","path":"folders/GMLlama.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

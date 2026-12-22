@@ -1,0 +1,431 @@
+[gml_api]
+module GMLlama;
+
+// GMLlama: runs a language model on the player's device, offline, with llama.cpp: NPC dialogue, hints, generated text.
+//
+// 1. Load a GGUF model with llama_model_load. It loads on a thread of its own.
+// 2. llama_chat_create makes a conversation with a personality (the system text). llama_chat_say adds what the player says and writes
+//    the answer with the model's own chat template; llama_job_on_token shows it word by word.
+// 3. llama_complete continues a text without a chat. llama_embed turns texts into vectors to compare them.
+// 4. A grammar, a JSON schema or json = true in LlamaSettings makes the answer follow a shape, for answers that code reads.
+//
+// Everything that takes time runs outside the game's thread and answers through a callback, exactly once. Models, chats and jobs are
+// numbers > 0. Functions that create one return the number or a negative LlamaStatus; the others return a LlamaStatus (Ok = 0).
+// llama_last_error() says in words what went wrong. The script GMLlama_Tools has helpers (similarity, JSON answers).
+
+// -------------------------------------------------------------------------------------------------------------------
+// Enums
+// -------------------------------------------------------------------------------------------------------------------
+
+// What a function or a callback answers
+[global, bind = typed_gml]
+enum LlamaStatus : int32
+{
+    Ok = 0,
+    InvalidHandle = -1,    // not a model, chat or job, or it is gone
+    InvalidArgument = -2,
+    FileNotFound = -3,
+    LoadFailed = -4,    // damaged, cut short, or not a GGUF model that this llama.cpp knows
+    OutOfMemory = -5,
+    NotSupported = -6,    // this processor or platform can't do it
+    Cancelled = -7,
+    Failed = -8,    // the model stopped with an error
+    BadGrammar = -9,    // the grammar or the JSON schema has a mistake
+    ContextFull = -10,    // the text doesn't fit into the context: use a larger context_size
+    Busy = -11    // too many jobs wait for this model
+}
+
+// Why an answer ended
+[global, bind = typed_gml]
+enum LlamaFinish : int32
+{
+    End = 0,    // the model finished it
+    Length = 1,    // max_tokens was reached
+    StopText = 2,    // one of the stop texts came
+    Cancelled = 3,
+    ContextFull = 4,    // the context is full
+    Error = 5
+}
+
+// Who wrote a message of a chat
+[global, bind = typed_gml]
+enum LlamaRole : int32
+{
+    System = 0,    // the instructions: personality, rules, what the character knows
+    User = 1,    // the player
+    Assistant = 2    // the model
+}
+
+// What runs the model
+[global, bind = typed_gml]
+enum LlamaDevice : int32
+{
+    Processor = 0,
+    Graphics = 1    // Apple's Metal: the layers that gpu_layers asks for
+}
+
+// -------------------------------------------------------------------------------------------------------------------
+// Options. Every field may be left out
+// -------------------------------------------------------------------------------------------------------------------
+
+// For loading a model
+[global]
+class `[[LlamaModelOptions]]` prototype Object
+{
+    // Layers on the graphics chip (Metal on Apple; elsewhere ignored). -1: all. Default 0: the processor does everything
+    [field, type_hint = `int32?`]
+    property gpu_layers : gmval { get; set; }
+    // Processor cores to use. Default 0: half of them, 1 to 4
+    [field, type_hint = `int32?`]
+    property threads : gmval { get; set; }
+    // Reads the model straight from its file as it is needed: loads faster, shares memory with the system. Default true
+    [field, type_hint = `bool?`]
+    property use_mmap : gmval { get; set; }
+}
+
+// For a new chat
+[global]
+class `[[LlamaChatOptions]]` prototype Object
+{
+    // The instructions: who the character is, how it speaks, what it knows
+    [field, type_hint = `string?`]
+    property system : gmval { get; set; }
+    // Tokens the chat can remember (a token is about 3/4 of an English word). Default 2048. More needs more memory
+    [field, type_hint = `int32?`]
+    property context_size : gmval { get; set; }
+    // Tokens of the prompt computed at once. Default 512
+    [field, type_hint = `int32?`]
+    property batch_size : gmval { get; set; }
+    // A template name of llama.cpp ("chatml", "llama3", "gemma"...) instead of the model's own
+    [field, type_hint = `string?`]
+    property chat_template : gmval { get; set; }
+}
+
+// How to write an answer
+[global]
+class `[[LlamaSettings]]` prototype Object
+{
+    // Longest answer, in tokens. Default 256
+    [field, type_hint = `int32?`]
+    property max_tokens : gmval { get; set; }
+    // 0: always the most likely word (repeatable). Higher: more varied. Default 0.8
+    [field, type_hint = `real?`]
+    property temperature : gmval { get; set; }
+    // Only the most likely words that together make this share. Default 0.95
+    [field, type_hint = `real?`]
+    property top_p : gmval { get; set; }
+    // Only this many most likely words. 0: all. Default 40
+    [field, type_hint = `int32?`]
+    property top_k : gmval { get; set; }
+    // Leaves out words less likely than this share of the best one. Default 0.05
+    [field, type_hint = `real?`]
+    property min_p : gmval { get; set; }
+    // More than 1: less repetition. Default 1.1
+    [field, type_hint = `real?`]
+    property repeat_penalty : gmval { get; set; }
+    // How many last tokens count for repetition. Default 64
+    [field, type_hint = `int32?`]
+    property repeat_last_n : gmval { get; set; }
+    // 0 to 4294967294: the same seed, settings and text give the same answer (on the same device and build). Default -1: different every time
+    [field, type_hint = `real?`]
+    property seed : gmval { get; set; }
+    // Texts that end the answer, without them. At most 16
+    [field, type_hint = `string[]?`]
+    property stop : gmval { get; set; }
+    // A GBNF grammar (llama.cpp's format, rule root): the answer can only be text it allows
+    [field, type_hint = `string?`]
+    property grammar : gmval { get; set; }
+    // A JSON schema: the answer is JSON that follows it. Use either this, grammar or json
+    [field, type_hint = `string?`]
+    property json_schema : gmval { get; set; }
+    // The answer is a JSON object. Default false
+    [field, type_hint = `bool?`]
+    property json : gmval { get; set; }
+    // Sends the answer token by token to llama_job_on_token. Default true
+    [field, type_hint = `bool?`]
+    property stream : gmval { get; set; }
+    // Models that think first (<think>...</think>): keep it in text. Default false: it goes to `thinking`
+    [field, type_hint = `bool?`]
+    property keep_thinking : gmval { get; set; }
+    // llama_complete only: the context for the prompt and the answer. Default 0: just enough
+    [field, type_hint = `int32?`]
+    property context_size : gmval { get; set; }
+}
+
+// -------------------------------------------------------------------------------------------------------------------
+// Answers
+// -------------------------------------------------------------------------------------------------------------------
+
+// A model
+[global]
+class `[[LlamaModelInfo]]` prototype Object
+{
+    [field] property model : int32 { get; set; }
+    [field] property ready : bool { get; set; }
+    // LlamaStatus
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // From the file, e.g. "Qwen2.5 0.5B Instruct"
+    [field] property name : string { get; set; }
+    // "qwen2", "llama"...
+    [field] property architecture : string { get; set; }
+    // Size, kind and precision, e.g. "qwen2 1B Q4_K - Medium"
+    [field] property description : string { get; set; }
+    // The name of its chat template, "" if llama.cpp doesn't know it (chats then use ChatML)
+    [field] property chat_template : string { get; set; }
+    [field] property has_chat_template : bool { get; set; }
+    [field] property parameters : real { get; set; }
+    // The weights
+    [field] property memory_bytes : real { get; set; }
+    // The longest context it was trained for
+    [field] property context_train : int32 { get; set; }
+    [field] property embedding_size : int32 { get; set; }
+    [field] property layers : int32 { get; set; }
+    [field] property vocabulary : int32 { get; set; }
+    // Made for llama_embed (BERT and similar): it can't write
+    [field] property embedding_model : bool { get; set; }
+    // LlamaDevice: what really runs it
+    [field] property device : int32 { get; set; }
+    [field] property device_name : string { get; set; }
+    // Layers on the graphics chip
+    [field] property gpu_layers : int32 { get; set; }
+    // Why the graphics chip is not used although it was asked for
+    [field] property fallback_reason : string { get; set; }
+    [field] property threads : int32 { get; set; }
+    [field] property load_ms : real { get; set; }
+}
+
+// The answer of llama_chat_say or llama_complete
+[global]
+class `[[LlamaResult]]` prototype Object
+{
+    [field] property job : int32 { get; set; }
+    // LlamaStatus
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // The answer
+    [field] property text : string { get; set; }
+    // What a thinking model wrote before the answer
+    [field] property thinking : string { get; set; }
+    // LlamaFinish
+    [field] property finish : int32 { get; set; }
+    // Tokens the model read
+    [field] property prompt_tokens : int32 { get; set; }
+    // Of them, those that were still in the context from before (no work)
+    [field] property cached_tokens : int32 { get; set; }
+    // Tokens it wrote
+    [field] property tokens : int32 { get; set; }
+    [field] property prompt_ms : real { get; set; }
+    [field] property generate_ms : real { get; set; }
+    // Writing speed
+    [field] property tokens_per_second : real { get; set; }
+    // Reading speed, for the tokens that were computed
+    [field] property prompt_tokens_per_second : real { get; set; }
+    [field] property context_used : int32 { get; set; }
+    [field] property context_size : int32 { get; set; }
+    // The oldest messages that were left out because the chat was too long
+    [field] property dropped_messages : int32 { get; set; }
+    // A grammar for JSON was used
+    [field] property json : bool { get; set; }
+    // The text is valid JSON (always, unless it was cut short by max_tokens)
+    [field] property json_valid : bool { get; set; }
+}
+
+// What the callback of llama_job_on_token gets
+[global]
+class `[[LlamaToken]]` prototype Object
+{
+    [field] property job : int32 { get; set; }
+    // Tokens so far
+    [field] property index : int32 { get; set; }
+    // The new text: whole letters, never half of one
+    [field] property text : string { get; set; }
+}
+
+// A message of a chat
+[global]
+class `[[LlamaMessage]]` prototype Object
+{
+    // LlamaRole
+    [field] property role : int32 { get; set; }
+    [field] property text : string { get; set; }
+}
+
+// A chat
+[global]
+class `[[LlamaChatInfo]]` prototype Object
+{
+    [field] property chat : int32 { get; set; }
+    [field] property model : int32 { get; set; }
+    // LlamaStatus: not Ok when the chat could not be made
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // The template it uses
+    [field] property chat_template : string { get; set; }
+    // Tokens in its context now
+    [field] property context_used : int32 { get; set; }
+    [field] property context_size : int32 { get; set; }
+    // Memory of its context
+    [field] property context_bytes : real { get; set; }
+    // Answers that are being written or wait
+    [field] property jobs : int32 { get; set; }
+    [field, type_hint = `LlamaMessage[]`]
+    property history : gmval { get; set; }
+}
+
+// An embedding
+[global]
+class `[[LlamaVector]]` prototype Object
+{
+    // Length 1: the dot product of two is how alike they are, -1 to 1
+    [field, type_hint = `real[]`]
+    property values : gmval { get; set; }
+}
+
+// The answer of llama_embed
+[global]
+class `[[LlamaEmbedResult]]` prototype Object
+{
+    [field] property job : int32 { get; set; }
+    // LlamaStatus
+    [field] property status : int32 { get; set; }
+    [field] property error_message : string { get; set; }
+    // One for each text, in order
+    [field, type_hint = `LlamaVector[]`]
+    property vectors : gmval { get; set; }
+    [field] property dimensions : int32 { get; set; }
+    [field] property tokens : int32 { get; set; }
+    [field] property process_ms : real { get; set; }
+}
+
+// How much is in use
+[global]
+class `[[LlamaStats]]` prototype Object
+{
+    [field] property models : int32 { get; set; }
+    [field] property chats : int32 { get; set; }
+    [field] property jobs : int32 { get; set; }
+}
+
+// -------------------------------------------------------------------------------------------------------------------
+// Library
+// -------------------------------------------------------------------------------------------------------------------
+
+// Version of GMLlama
+[global, bind = typed_gml]
+function llama_get_version() : string;
+
+// Version of llama.cpp
+[global, bind = typed_gml]
+function llama_get_library_version() : string;
+
+// Ok, or NotSupported when this processor is too old (x86 without AVX2, 64-bit ARM phones without dotprod and fp16)
+[global, bind = typed_gml]
+function llama_get_support() : int32;
+
+// "", or in words why not
+[global, bind = typed_gml]
+function llama_get_support_reason() : string;
+
+// What llama.cpp uses on this device (instructions, threads)
+[global, bind = typed_gml]
+function llama_get_system_info() : string;
+
+// What went wrong last, in words
+[global, bind = typed_gml]
+function llama_last_error() : string;
+
+// How much is in use
+[global, bind = typed_gml, type_hint = `LlamaStats`]
+function llama_get_stats() : gmval;
+
+// Cancels everything and frees everything. GameMaker calls it when the game ends; after it, everything can be used again
+[global, bind = typed_gml]
+function llama_shutdown() : int32;
+
+// -------------------------------------------------------------------------------------------------------------------
+// Models
+// -------------------------------------------------------------------------------------------------------------------
+
+// Loads a GGUF model on another thread: an included file, or a full path. callback(info) gets a LlamaModelInfo when it is ready or failed.
+// Chats and jobs can be started at once: they wait for the model
+[global, bind = typed_gml]
+function llama_model_load(path : string, [type_hint = `LlamaModelOptions?`] options : gmval, callback : func) : int32;
+
+// The same from a buffer, for a model that was downloaded. The buffer can be deleted right after the call
+[global, bind = typed_gml]
+function llama_model_load_buffer([type_hint = buffer] model_data, offset : int32, size : int32, [type_hint = `LlamaModelOptions?`] options : gmval, callback : func) : int32;
+
+// Frees a model and its chats. Its jobs end: each gets its callback, with Cancelled
+[global, bind = typed_gml]
+function llama_model_unload(model : int32) : int32;
+
+// What is known about a model
+[global, bind = typed_gml, type_hint = `LlamaModelInfo`]
+function llama_model_get_info(model : int32) : gmval;
+
+// true when the model is loaded
+[global, bind = typed_gml]
+function llama_model_is_ready(model : int32) : bool;
+
+// -------------------------------------------------------------------------------------------------------------------
+// Chats
+// -------------------------------------------------------------------------------------------------------------------
+
+// Makes a conversation. Returns the chat
+[global, bind = typed_gml]
+function llama_chat_create(model : int32, [type_hint = `LlamaChatOptions?`] options : gmval) : int32;
+
+// Frees a chat. Its jobs end with Cancelled
+[global, bind = typed_gml]
+function llama_chat_destroy(chat : int32) : int32;
+
+// Adds the player's text and writes the answer, which is added too. callback(result) gets a LlamaResult,
+// exactly once. text "": the model just answers what is there. Jobs of one model run one after the other. Returns the job
+[global, bind = typed_gml]
+function llama_chat_say(chat : int32, text : string, [type_hint = `LlamaSettings?`] settings : gmval, callback : func) : int32;
+
+// Adds a message without an answer: earlier lines, or examples of how the character speaks
+[global, bind = typed_gml]
+function llama_chat_add(chat : int32, role : int32, text : string) : int32;
+
+// Forgets everything but the system text
+[global, bind = typed_gml]
+function llama_chat_reset(chat : int32) : int32;
+
+// Changes the instructions. "": none
+[global, bind = typed_gml]
+function llama_chat_set_system(chat : int32, text : string) : int32;
+
+// The chat and its messages
+[global, bind = typed_gml, type_hint = `LlamaChatInfo`]
+function llama_chat_get_info(chat : int32) : gmval;
+
+// -------------------------------------------------------------------------------------------------------------------
+// Text
+// -------------------------------------------------------------------------------------------------------------------
+
+// Continues a text as it is, without a chat template. callback(result) gets a LlamaResult. Returns the job
+[global, bind = typed_gml]
+function llama_complete(model : int32, prompt : string, [type_hint = `LlamaSettings?`] settings : gmval, callback : func) : int32;
+
+// Turns texts into vectors that say what they mean. callback(result) gets a LlamaEmbedResult. Returns the job
+[global, bind = typed_gml]
+function llama_embed(model : int32, [type_hint = `string[]`] texts : gmval, callback : func) : int32;
+
+// -------------------------------------------------------------------------------------------------------------------
+// Jobs
+// -------------------------------------------------------------------------------------------------------------------
+
+// To show an answer while it is written: callback(token) gets a LlamaToken for every piece. Call it right after starting
+// the job; pieces that came before are sent at once
+[global, bind = typed_gml]
+function llama_job_on_token(job : int32, callback : func) : int32;
+
+// Stops a job. Its callback comes with Cancelled
+[global, bind = typed_gml]
+function llama_job_cancel(job : int32) : int32;
+
+// true until the job's callback was sent
+[global, bind = typed_gml]
+function llama_job_is_active(job : int32) : bool;
