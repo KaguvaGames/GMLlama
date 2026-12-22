@@ -5,6 +5,17 @@
 #include "core/ll_text.h"
 
 #include <cmath>
+#include <cstdio>
+#if defined(_WIN32)
+#  define WIN32_LEAN_AND_MEAN
+#  define NOMINMAX
+#  include <windows.h>
+#  include <psapi.h>
+#elif defined(__APPLE__)
+#  include <mach/mach.h>
+#elif !defined(__EMSCRIPTEN__)
+#  include <unistd.h>
+#endif
 
 using gm::wire::GMBuffer;
 using gm::wire::GMFunction;
@@ -156,10 +167,38 @@ std::string llama_get_support_reason() { return backend::support_problem(); }
 std::string llama_get_system_info() { return backend::system_info(); }
 std::string llama_last_error() { return front::last_error(); }
 
+namespace
+{
+    // The memory of the whole process as the system counts it: on iOS the "footprint" that decides when an app is stopped,
+    // elsewhere what is in memory now. 0 when it can't be known (a browser)
+    double memory_mb()
+    {
+#if defined(_WIN32)
+        PROCESS_MEMORY_COUNTERS c{};
+        if (K32GetProcessMemoryInfo(GetCurrentProcess(), &c, sizeof c)) return static_cast<double>(c.WorkingSetSize) / 1048576.0;
+#elif defined(__APPLE__)
+        task_vm_info_data_t v{};
+        mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
+        if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&v), &n) == KERN_SUCCESS)
+            return static_cast<double>(v.phys_footprint) / 1048576.0;
+#elif !defined(__EMSCRIPTEN__)
+        if (FILE* f = std::fopen("/proc/self/statm", "r"))
+        {
+            long size = 0, resident = 0;
+            const int got = std::fscanf(f, "%ld %ld", &size, &resident);
+            std::fclose(f);
+            if (got == 2) return static_cast<double>(resident) * static_cast<double>(sysconf(_SC_PAGESIZE)) / 1048576.0;
+        }
+#endif
+        return 0;
+    }
+}
+
 gm_structs::LlamaStats llama_get_stats()
 {
     gm_structs::LlamaStats o{};
     front::counts(o.models, o.chats, o.jobs);
+    o.memory_mb = memory_mb();
     return o;
 }
 

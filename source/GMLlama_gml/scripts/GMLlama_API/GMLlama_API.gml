@@ -245,6 +245,7 @@ function LlamaStats() constructor
     self.models = undefined;
     self.chats = undefined;
     self.jobs = undefined;
+    self.memory_mb = undefined;
 
 }
 
@@ -1447,6 +1448,10 @@ function __LlamaStats_encode(_inst, _buffer, _offset, _where = _GMFUNCTION_)
         if (!is_numeric(self.jobs)) show_error($"{_where} :: self.jobs expected number", true);
         buffer_write(_buffer, buffer_s32, self.jobs);
 
+        // field: memory_mb, type: Float64
+        if (!is_numeric(self.memory_mb)) show_error($"{_where} :: self.memory_mb expected number", true);
+        buffer_write(_buffer, buffer_f64, self.memory_mb);
+
     }
 }
 
@@ -1472,6 +1477,9 @@ function __LlamaStats_decode(_buffer, _offset)
 
         // field: jobs, type: Int32
         self.jobs = buffer_read(_buffer, buffer_s32);
+
+        // field: memory_mb, type: Float64
+        self.memory_mb = buffer_read(_buffer, buffer_f64);
 
     }
 

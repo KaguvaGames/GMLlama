@@ -298,13 +298,14 @@ class `[[LlamaEmbedResult]]` prototype Object
     [field] property process_ms : real { get; set; }
 }
 
-// How much is in use
+// How much is in use. memory_mb: the memory the whole game uses now, as the system counts it (the figure iOS and Android stop apps by); 0 in a browser
 [global]
 class `[[LlamaStats]]` prototype Object
 {
     [field] property models : int32 { get; set; }
     [field] property chats : int32 { get; set; }
     [field] property jobs : int32 { get; set; }
+    [field] property memory_mb : real { get; set; }
 }
 
 // -------------------------------------------------------------------------------------------------------------------

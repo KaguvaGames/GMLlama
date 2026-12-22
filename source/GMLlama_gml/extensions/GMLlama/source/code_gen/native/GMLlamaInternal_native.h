@@ -176,6 +176,7 @@ namespace gm_structs
         std::int32_t models;
         std::int32_t chats;
         std::int32_t jobs;
+        double memory_mb;
     };
 
     struct LlamaChatInfo
@@ -445,6 +446,7 @@ namespace gm::wire::codec
         gm::wire::codec::writeValue(_buf, obj.models);
         gm::wire::codec::writeValue(_buf, obj.chats);
         gm::wire::codec::writeValue(_buf, obj.jobs);
+        gm::wire::codec::writeValue(_buf, obj.memory_mb);
     }
 
     template<>
@@ -454,6 +456,7 @@ namespace gm::wire::codec
         obj.models = gm::wire::codec::readValue<std::int32_t>(_buf);
         obj.chats = gm::wire::codec::readValue<std::int32_t>(_buf);
         obj.jobs = gm::wire::codec::readValue<std::int32_t>(_buf);
+        obj.memory_mb = gm::wire::codec::readValue<double>(_buf);
         return obj;
     }
 

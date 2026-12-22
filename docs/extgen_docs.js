@@ -297,6 +297,7 @@
  * @member {Real} models
  * @member {Real} chats
  * @member {Real} jobs
+ * @member {Real} memory_mb
  * @struct_end
  */
 

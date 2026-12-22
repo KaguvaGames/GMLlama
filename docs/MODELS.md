@@ -20,8 +20,8 @@ put them with your game's other licences. None of the three has a separate use p
 
 ## Choosing a model for a game
 
-- **Small first.** A character's line is 20-60 tokens. A 0.5B model writes that in a second or two on a phone, a 3B model
-  can take ten. Measure on the slowest device you support (the self-test prints `SPEED` lines; README has a table).
+- **Small first.** A character's line is 20-60 tokens. A 0.5B model wrote that in about a second on an iPhone 13 and in one to four on a Pixel 9; a 3B model
+  has six times the work (not tried). Measure on the slowest device you support (the self-test prints `SPEED` lines; README has a table).
 - **Q4_K_M or Q8_0.** Q4_K_M is about a third of the size of the original weights and loses little; Q8_0 is twice that and
   loses almost nothing. Smaller than Q4 hurts small models a lot.
 - **Instruct or chat models** for characters (`llama_chat_*`). Base models only continue text (`llama_complete`).

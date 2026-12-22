@@ -429,6 +429,9 @@ function TestPage() constructor
                 array_push(speed, "SmolLM 135M: " + string_format(_r.tokens_per_second, 1, 1) + " tokens/s writing, " + string_format(_r.prompt_tokens_per_second, 1, 1) + " tokens/s reading (" + string(_r.tokens) + " tokens)");
                 say("SPEED smollm-135m gen=" + string_format(_r.tokens_per_second, 1, 1) + " prompt=" + string_format(_r.prompt_tokens_per_second, 1, 1));
                 ok("speed measured", _r.tokens > 0 && _r.tokens_per_second > 0);
+                var _mb = llama_get_stats().memory_mb;
+                say("MEMORY smollm-135m " + string(round(_mb)) + " MB");
+                ok("memory is known", os_browser != browser_not_a_browser ? _mb == 0 : _mb > 10, _mb);
                 done();
             }));
         },
@@ -448,8 +451,28 @@ function TestPage() constructor
                     array_push(speed, "Qwen2.5 0.5B: " + string_format(_r.tokens_per_second, 1, 1) + " tokens/s writing, " + string_format(_r.prompt_tokens_per_second, 1, 1) + " tokens/s reading");
                     say("SPEED qwen2.5-0.5b gen=" + string_format(_r.tokens_per_second, 1, 1) + " prompt=" + string_format(_r.prompt_tokens_per_second, 1, 1));
                     array_push(hashes, "qwen " + hash(_r.text));
+                    say("MEMORY qwen2.5-0.5b " + string(round(llama_get_stats().memory_mb)) + " MB");
                     llama_model_unload(last);
-                    done();
+                    if (os_type != os_ios && os_type != os_macosx) { done(); return; }
+                    // Apple devices: the same with the graphics chip (Metal)
+                    var _o = new LlamaModelOptions();
+                    _o.gpu_layers = -1;
+                    last = llama_model_load(DEMO_BIG_MODEL, _o, method(self, function(_i)
+                    {
+                        if (!ok("Qwen2.5 0.5B loads with gpu_layers -1", _i.ready, _i.error_message)) { done(); return; }
+                        if (_i.device != LlamaDevice.Graphics) { say("qwen gpu: processor (" + _i.fallback_reason + ")"); llama_model_unload(last); done(); return; }
+                        var _s = fixed(1, 64);
+                        _s.temperature = 0;
+                        llama_complete(_i.model, "The history of the old castle on the hill begins", _s, method(self, function(_r)
+                        {
+                            array_push(speed, "Qwen2.5 0.5B, graphics chip: " + string_format(_r.tokens_per_second, 1, 1) + " tokens/s writing, " + string_format(_r.prompt_tokens_per_second, 1, 1) + " tokens/s reading");
+                            say("SPEED qwen2.5-0.5b-gpu gen=" + string_format(_r.tokens_per_second, 1, 1) + " prompt=" + string_format(_r.prompt_tokens_per_second, 1, 1));
+                            say("MEMORY qwen2.5-0.5b-gpu " + string(round(llama_get_stats().memory_mb)) + " MB");
+                            ok("answer with the graphics chip", _r.status == LlamaStatus.Ok && _r.tokens > 0, _r.error_message);
+                            llama_model_unload(last);
+                            done();
+                        }));
+                    }));
                 }));
             }));
         },

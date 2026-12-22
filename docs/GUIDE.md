@@ -115,7 +115,9 @@ hasn't ended. `llama_shutdown()` ends everything (the extension calls it when th
 - Tokens are about three quarters of a word. `LlamaResult.tokens_per_second` is the writing speed,
   `prompt_tokens_per_second` the reading speed (reading is many times faster).
 - Memory: the model file's size, plus the context (`LlamaChatInfo.context_bytes`; a few MB per 1,000 tokens for small
-  models). Each chat has its own context: share one chat between minor characters with `llama_chat_set_system`, or keep
+  models). `llama_get_stats().memory_mb` is what the whole game uses now, as the system counts it (0 in a browser).
+  Systems count differently: iOS leaves out the model file's pages (they are the file's, and can be dropped), Linux and
+  Android count them, so the same game shows less on an iPhone. Each chat has its own context: share one chat between minor characters with `llama_chat_set_system`, or keep
   the contexts small.
 - Apple devices: `gpu_layers = -1` uses Metal. Elsewhere the processor is used: ggml uses AVX2 on PCs, NEON and dot
   products on ARM phones. A model loaded with `use_mmap` (default) shares its file with the system's file cache.

@@ -80,7 +80,7 @@ cls("LlamaChatInfo","A chat",[("int32","chat"),("int32","model"),("int32","statu
 cls("LlamaVector","An embedding",[("real[]","values","Length 1: the dot product of two is how alike they are, -1 to 1")])
 cls("LlamaEmbedResult","The answer of llama_embed",[("int32","job"),("int32","status","LlamaStatus"),("string","error_message"),("LlamaVector[]","vectors","One for each text, in order"),
  ("int32","dimensions"),("int32","tokens"),("real","process_ms")])
-cls("LlamaStats","How much is in use",[("int32","models"),("int32","chats"),("int32","jobs")])
+cls("LlamaStats","How much is in use. memory_mb: the memory the whole game uses now, as the system counts it (the figure iOS and Android stop apps by); 0 in a browser",[("int32","models"),("int32","chats"),("int32","jobs"),("real","memory_mb")])
 head("Library")
 fn("llama_get_version() : string","Version of GMLlama")
 fn("llama_get_library_version() : string","Version of llama.cpp")

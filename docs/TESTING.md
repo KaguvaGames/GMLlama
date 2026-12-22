@@ -1,7 +1,7 @@
 # Testing
 
 The demo tests itself: start it with the environment variable `GMLLAMA_AUTOTEST=1`, with the configuration `Autotest` (phones), or with
-`?autotest=1` (browser). It runs the self-test (about 85 checks), then shows the innkeeper, the game tools and the menu with a picture of each,
+`?autotest=1` (browser). It runs the self-test (about 95 checks), then shows the innkeeper, the game tools and the menu with a picture of each,
 writes `gmllama_autotest_log.txt` and the pictures into its save folder, and closes. The last line is `done RESULT=PASS` or `done RESULT=FAIL`.
 
 Models first: `bash tools/fetch_models.sh` (182 MB). With `tools/fetch_models.sh demo` and a project made with
@@ -17,7 +17,7 @@ Models first: `bash tools/fetch_models.sh` (182 MB). With `tools/fetch_models.sh
 | Stop and cancel | a stop text, a job cancelled after its first token, one cancelled while it waits, the next job still runs |
 | Small context | 8 turns in 256 tokens: old lines go, the system message stays |
 | Vectors | 384 numbers of length 1, alike meanings nearer than unalike, the same text twice, vectors from a chat model, a model from a buffer |
-| Speed | 64 tokens written greedily: `SPEED` lines in the log |
+| Speed and memory | 64 tokens written greedily: `SPEED` lines in the log, `MEMORY` lines from `llama_get_stats().memory_mb`; with Qwen2.5 0.5B in the build, it too, and on Apple devices both models again on Metal |
 | Wrong order | a model unloaded while it writes: its job ends, its chat is gone; at the end nothing is left |
 | Pages | the innkeeper answers; a quest is JSON with every field; the guard's mood is one of three; "Can I buy that shiny shield from you?" means buying |
 
@@ -33,7 +33,7 @@ a word.
 | Linux | `GM_LINUX=<your script> bash tools/linux_run.sh` |
 | HTML5 | `bash tools/web/build_wasm.sh`, then `bash tools/web/run_web.sh` (headless Edge). `SERVE=threads` serves it with the COOP and COEP headers |
 | Android | `tools/mac/ll_android_libs.sh` (or `tools/windows/ll_android_libs.ps1`), then `tools/windows/ll_android.ps1 -Autotest`; `tools/mac/ll_android_run.sh` runs the APK on an emulator |
-| iOS | `bash tools/mac/ll_ios_sim.sh` on a Mac: the simulator. `tools/mac/ll_ios_build.sh` links for a real device without signing |
+| iOS | `bash tools/mac/ll_ios_sim.sh` on a Mac: the simulator. `bash tools/mac/ll_ios_build.sh <work folder> iphoneos Autotest` builds the app for a real iPhone, unsigned: sign it with your development profile, install it, and read `gmllama_autotest_log.txt` from its Documents |
 
 ## For a person to try
 

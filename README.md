@@ -55,27 +55,36 @@ llama_chat_say(chat, "The stranger shows you a bloody sword.", _s, function(_r)
 
 ## Status
 
-Tested on 2026-12-21 with GameMaker runtime 2024.14.4.268 and the demo's self-test (`done RESULT` and about 90 checks:
-[docs/TESTING.md](docs/TESTING.md)). Speed: SmolLM 135M Q8_0, 64 tokens written greedily, in the self-test, while the game runs.
+Tested on 2026-12-21 and 2026-12-22 with GameMaker runtime 2024.14.4.268 and the demo's self-test (`done RESULT` and about 95 checks:
+[docs/TESTING.md](docs/TESTING.md)). Speed: 64 tokens written greedily, in the self-test, while the game runs; SmolLM 135M Q8_0 and
+Qwen2.5 0.5B Q4_K_M (the size [docs/MODELS.md](docs/MODELS.md) suggests for phones). Memory: `llama_get_stats().memory_mb` with Qwen loaded.
 
-| Platform | Tested on | Self-test | Tokens/s writing | Tokens/s reading the prompt |
-|---|---|---|---|---|
-| Windows | desktop PC, AVX2, 4 threads | 94 / 0 | 99 | 258 |
-| macOS | Mac mini M1, 4 threads | 93 / 0 | 258 | 1261 |
-| macOS, Metal (`gpu_layers = -1`) | Mac mini M1 | (same run) | 185 | 45 |
-| Linux | Ubuntu 22.04 virtual machine, 2 threads | 93 / 0 | 66 | 145 |
-| iOS simulator | on the Mac mini M1 (processor: the simulator's Metal can't run ggml) | 93 / 0 | 38 | 59 |
-| HTML5, one thread | Edge on a laptop | 89 / 0 | 9 | 20 |
-| HTML5, threads (COOP/COEP headers) | Edge on the same laptop | 89 / 0 | 10 | 23 |
-| Android emulator, arm64 | on the Mac mini M1, 2 threads | 93 / 0 | 70 | 278 |
-| Windows, Qwen2.5 0.5B Q4_K_M | desktop PC, AVX2, 4 threads | (same run) | 38 | 47 |
+| Platform | Tested on | Self-test | SmolLM 135M writing / reading (tokens/s) | Qwen2.5 0.5B writing / reading | Memory with Qwen |
+|---|---|---|---|---|---|
+| **iPhone 13** (real phone) | A15, 3 threads | 97 / 0 | 154 / 377 | 50 / 83 | 356 MB |
+| iPhone 13, Metal (`gpu_layers = -1`) | A15 GPU | (same run) | 48 / 85 | 36 / 14 | 342 MB |
+| **Pixel 9** (real phone, Android 17) | Tensor G4, 4 threads | 95 / 0 | 68 / 246 | 15 / 55 | 1169 MB (PSS 875 MB) |
+| Windows | desktop PC, AVX2, 4 threads | 95 / 0 | 99 / 258 | 38 / 47 | 796 MB |
+| macOS | Mac mini M1, 4 threads | 97 / 0 | 267 / 1259 | 92 / 165 | 762 MB |
+| macOS, Metal | Mac mini M1 | (same run) | 193 / 797 | 102 / 25 | 561 MB |
+| Linux | Ubuntu 22.04 virtual machine, 2 threads | 95 / 0 | 66 / 145 | 8 / 13 (shared machine) | 943 MB |
+| iOS simulator | on the Mac mini M1 (the simulator's Metal can't run ggml) | 93 / 0 | 38 / 59 | | |
+| Android emulator, arm64 | on the Mac mini M1, 2 threads | 93 / 0 | 70 / 278 | | |
+| HTML5, one thread | Edge on a laptop | 90 / 0 | 9 / 20 | | 0 (not known) |
+| HTML5, threads (COOP/COEP headers) | Edge on the same laptop | 89 / 0 | 10 / 23 | | |
 
-Speeds vary by up to half when other programs run at the same time (the Linux machine gave 15 tokens/s while shared). Metal was slower than the processor for a model this small; try it with larger models.
+Phones: a character's line of 20-60 tokens took under a second or about one with Qwen2.5 0.5B on the iPhone 13, and one to four seconds on the
+Pixel 9. Neither app was stopped for memory. On the Pixel, the default 4 threads include its small cores, which ggml's threads then wait
+for; whether `threads = 2` or `3` is faster there was not tried. Memory is counted differently: iOS leaves out the model file's pages,
+Linux and Android count them.
+
+Speeds vary by up to half when other programs run at the same time (the Linux machine gave 15 tokens/s while shared). On the iPhone Metal was slower than the processor for both models; on the M1 it wrote Qwen a little faster and read prompts slower.
 On Android the first load of a model inside the APK took 15 s: it is copied out once (`llama_model_load` keeps the copy). Put big models
 in the save folder, or download them, to skip that.
 
 The same seed gives the same answer on the same machine. Windows and Linux (both AVX2) gave the same answers as each other for the same seed;
-greedy answers (temperature 0) were the same on Windows, Linux, macOS and the iOS simulator, and different in the browser.
+greedy answers (temperature 0) of SmolLM were the same on Windows, Linux, macOS, the iOS simulator, the iPhone 13 and the Pixel 9, and
+different in the browser.
 
 **Needs:** Windows, Linux and Intel Macs a processor with AVX2 (from about 2013); Android 5 or newer (arm64 with dot product from about 2018 runs
 fastest, older 32-bit phones run the 32-bit library); iOS 15. `llama_get_support()` tells at run time, and nothing crashes on an older one.
@@ -85,9 +94,9 @@ the work; for models up to about 1B that is fast enough.
 
 ## Not tried
 
-- **Real phones and tablets** (Android and iPhone): only the Android emulator and the iOS simulator ran. Speed, heat and memory on a phone are
-  unknown. The iOS device library is built and links, but was not run.
-- Metal on an iPhone; Intel Macs; Windows on ARM; 32-bit Android (built, not run).
+- Other phones and tablets than the iPhone 13 and the Pixel 9; heat and battery over many answers; a phone switching apps while a
+  character speaks; fewer threads on phones with small cores.
+- Intel Macs; Windows on ARM; 32-bit Android (built, not run).
 - Safari and Firefox (only Edge ran); a browser on a phone.
 - Models other than the three in [docs/MODELS.md](docs/MODELS.md); models over 1B; contexts over 4,096 tokens.
 - A game with GMLlama and another ggml extension (GMWhisper, GMStableDiffusion) in it together.
