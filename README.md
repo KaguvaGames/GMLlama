@@ -12,6 +12,19 @@ A language model inside your GameMaker game, on the player's own device. GMLlama
 
 ![The innkeeper of the demo](docs/pictures/innkeeper.png)
 
+## When to use it
+
+**A good choice for:**
+
+- Characters that answer what the player types, without internet, an account or a cost per word.
+- Short texts such as hints and item descriptions, or answers in a fixed form that your code can read.
+
+**Better with something else:**
+
+- Stories, clues and facts that must be right: small models make things up, so write the lines yourself or use GMInk.
+- Small downloads and browser games: a good small model is a file of 491 MB, and a browser wrote only 9 word pieces a second.
+- Finding a word or a command in what the player typed: string_pos or GMRegex is instant and always gives the same answer.
+
 ## Quick start
 
 ```gml
