@@ -183,6 +183,21 @@ def gen_scripts():
     return names
 
 
+def gen_shaders():
+    names = sorted(os.listdir(os.path.join(G, "shaders")))
+    for s in names:
+        write(os.path.join(G, "shaders", s, s + ".yy"), '''{
+  "$GMShader":"",
+  "%%Name":"%s",
+  "name":"%s",
+  "parent":{"name":"Shaders","path":"folders/Demo/Shaders.yy",},
+  "resourceType":"GMShader",
+  "resourceVersion":"2.0",
+  "type":1,
+}''' % (s, s))
+    return names
+
+
 def guid(*parts):
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "GMLlama/" + "/".join(parts)))
 
@@ -260,10 +275,12 @@ def main():
     rooms = gen_rooms()
     scripts = gen_scripts()
     sprites = gen_sprites()
+    shaders = gen_shaders()
     nfun = gen_extension()
     res = [("ExtensionCore", "extensions/ExtensionCore/ExtensionCore.yy"), ("GMLlama", "extensions/GMLlama/GMLlama.yy")]
     res += [(s, "scripts/%s/%s.yy" % (s, s)) for s in scripts]
     res += [(s, "sprites/%s/%s.yy" % (s, s)) for s in sprites]
+    res += [(s, "shaders/%s/%s.yy" % (s, s)) for s in shaders]
     res += [(f, "fonts/%s/%s.yy" % (f, f)) for f in sorted(os.listdir(os.path.join(G, "fonts")))]  # tools/make_fonts.py
     res += [(o, "objects/%s/%s.yy" % (o, o)) for o in objs]
     res += [(r, "rooms/%s/%s.yy" % (r, r)) for r in rooms]
@@ -279,7 +296,7 @@ def main():
     inc.sort(key=lambda x: (x[1], x[0]))
     folders = [("ExtensionCore", "folders/ExtensionCore.yy"), ("GMLlama", "folders/GMLlama.yy"), ("Demo", "folders/Demo.yy"),
                ("Objects", "folders/Demo/Objects.yy"), ("Rooms", "folders/Demo/Rooms.yy"), ("Scripts", "folders/Demo/Scripts.yy"),
-               ("Sprites", "folders/Demo/Sprites.yy"), ("Fonts", "folders/Demo/Fonts.yy")]
+               ("Sprites", "folders/Demo/Sprites.yy"), ("Fonts", "folders/Demo/Fonts.yy"), ("Shaders", "folders/Demo/Shaders.yy")]
     yyp = '''{
   "$GMProject":"v1",
   "%%Name":"GMLlama",

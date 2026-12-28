@@ -30,102 +30,6 @@ function MenuPage() constructor
     static destroy = function() {};
 }
 
-// ---- The innkeeper: a character with a personality --------------------------------------------------------------------
-
-function InnPage() constructor
-{
-    static replies = ["What's good to eat?", "Heard any rumours?", "I need a room."];
-    npc = undefined;
-    lines = [];        // { who, text }
-    waiting = "";      // what the player said before the model was ready
-    info = "";
-    step = 0;
-
-    static start = function()
-    {
-        npc = new LlamaCharacter(demo_speaker_model(),
-            "You are Mara, the cheerful innkeeper of the Rusty Kettle inn in the village of Oakford. " +
-            "You serve mushroom stew, fresh bread and apple cider. A room costs 5 silver a night. " +
-            "Lately travellers talk about lights in the old mill at night. " +
-            "Speak to the traveller in one to three short sentences, warmly and in character. Never say you are an AI.");
-        npc.settings.max_tokens = 90;
-        npc.settings.stop = ["\nTraveller:", "\nUser:"];
-    };
-    static speak = function(_text)
-    {
-        if (npc == undefined) { waiting = _text; return; }
-        if (npc.is_busy()) return;
-        array_push(lines, { who: "You", text: _text });
-        info = "";
-        npc.say(_text, method(self, function(_r)
-        {
-            array_push(lines, { who: "Mara", text: _r.status == LlamaStatus.Ok ? _r.text : "(" + (_r.status == LlamaStatus.Cancelled ? "stopped" : _r.error_message) + ")" });
-            if (_r.status == LlamaStatus.Ok) info = string(_r.tokens) + " tokens, " + string_format(_r.tokens_per_second, 1, 1) + " tokens/s";
-            if (array_length(lines) > 30) array_delete(lines, 0, 2);
-        }));
-    };
-    static update = function()
-    {
-        if (npc == undefined && demo_speaker_problem() == "")
-        {
-            start();
-            if (waiting != "") speak(waiting);
-            waiting = "";
-        }
-        if (!global.autotest) return;
-        // the autotest: one question, a picture of the answer
-        step++;
-        if (npc != undefined && step < 100000 && array_length(lines) == 0) { speak(replies[1]); step = 100000; }
-        if (step > 100000 && array_length(lines) >= 2 && !npc.is_busy())
-        {
-            check("innkeeper answers", string_length(lines[1].text) > 0 && string_char_at(lines[1].text, 1) != "(", lines[1].text);
-            demo_log("innkeeper: " + lines[1].text);
-            step = -1000000;
-        }
-        // a picture of the frame after the answer: screen_save takes the frame drawn before this step
-        if (step == -1000000 + 5) demo_screenshot("innkeeper");
-        if (step == -1000000 + 20) demo_next();
-        if (global.demo_speaker_error != "" && step < 100000) { check("speaker loads", false, global.demo_speaker_error); demo_next(); step = -2000000; }
-    };
-    static draw = function(_x, _y, _w, _h)
-    {
-        var _problem = demo_speaker_problem();
-        if (_problem != "") _y = demo_text(_x, _y, _w, _problem, c_yellow);
-        // the buttons at the bottom, the conversation above them
-        var _bottom = _y + _h, _bh = 64, _cols = _w >= 1000 ? 3 : 1, _rows = _cols == 3 ? 2 : 5;
-        var _by = _bottom - _rows * (_bh + 10), _bw = (_w - (_cols - 1) * 10) / _cols;
-        var _busy = npc != undefined && npc.is_busy();
-        for (var _i = 0; _i < 3; _i++)
-        {
-            var _bx = _x + (_cols == 3 ? _i * (_bw + 10) : 0), _byy = _by + (_cols == 3 ? 0 : _i * (_bh + 10));
-            if (demo_button(_bx, _byy, _bw, _bh, replies[_i]) && !_busy) speak(replies[_i]);
-        }
-        var _rowy = _by + (_cols == 3 ? _bh + 10 : 3 * (_bh + 10));
-        var _bw2 = (_w - 20) / 3;
-        if (demo_button(_x, _rowy, _bw2, _bh, "Type...") && !_busy) demo_ask("Say to Mara", method(self, speak));
-        if (demo_button(_x + _bw2 + 10, _rowy, _bw2, _bh, _busy ? "Stop" : "Start over"))
-        {
-            if (_busy) npc.stop();
-            else if (npc != undefined) { npc.forget(); lines = []; info = ""; }
-        }
-        demo_text(_x + 2 * (_bw2 + 10), _rowy + 16, _bw2, info, #8A93A0);
-        // the conversation, newest at the bottom
-        var _shown = array_create(0);
-        for (var _i = 0; _i < array_length(lines); _i++) array_push(_shown, lines[_i]);
-        if (_busy) array_push(_shown, { who: "Mara", text: npc.text == "" ? "..." : npc.text });
-        var _ly = _by - 12;
-        draw_set_font(fnt_llama);
-        for (var _i = array_length(_shown) - 1; _i >= 0; _i--)
-        {
-            var _l = _shown[_i], _s = _l.who + ":  " + _l.text, _lh = string_height_ext(_s, 34, _w - 20) + 14;
-            if (_ly - _lh < _y) break;
-            _ly -= _lh;
-            demo_text(_x + 10, _ly, _w - 20, _s, _l.who == "You" ? #9CC3FF : #F2E2B8);
-        }
-    };
-    static destroy = function() { if (npc != undefined) npc.destroy(); };
-}
-
 // ---- Game tools: answers the game's code reads ------------------------------------------------------------------------
 
 function QuestPage() constructor
@@ -187,14 +91,14 @@ function QuestPage() constructor
     {
         if (!ready() || mood_job >= 0) return;
         var _s = new LlamaSettings();
-        _s.grammar = llama_grammar_choice(moods);
+        _s.grammar = llama_grammar_choice(array_map(moods, function(_m) { return " " + _m; }));    // the space belongs to the word, see scr_llama_inn
         _s.seed = seed++;
         _s.temperature = 1;
         mood = "...";
-        mood_job = llama_complete(demo_speaker_model(), "A tired town guard meets a stranger with a bloody sword at midnight. The guard's mood (friendly, suspicious or angry) is: ", _s, method(self, function(_r)
+        mood_job = llama_complete(demo_speaker_model(), "A tired town guard meets a stranger with a bloody sword at midnight. The guard's mood (friendly, suspicious or angry) is:", _s, method(self, function(_r)
         {
             mood_job = -1;
-            mood = _r.status == LlamaStatus.Ok ? _r.text : _r.error_message;
+            mood = _r.status == LlamaStatus.Ok ? string_trim(_r.text) : _r.error_message;
         }));
     };
     static understand = function(_line)

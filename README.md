@@ -10,7 +10,13 @@ A language model inside your GameMaker game, on the player's own device. GMLlama
 - **The game keeps drawing.** Every model works on a thread of its own (a Web Worker in a browser); cancel any job.
 - **Private:** nothing leaves the device.
 
-![The innkeeper of the demo](docs/pictures/innkeeper.png)
+![Mara, the innkeeper of the demo](docs/pictures/innkeeper.jpg)
+
+Mara the innkeeper answers whatever you type, her mood follows what you said, and she gives you a quest as fields your code can read. The
+picture was made with Qwen2.5 1.5B Instruct (Apache-2.0, a file of 1.1 GB that isn't included) on the processor of a Mac mini M1: mood and words took
+1.5 to 5.4 seconds each time. The model that comes with the demo, SmolLM 135M, is only big enough to show that everything works: it talks
+nonsense. See [docs/MODELS.md](docs/MODELS.md) for better ones. The inn is worked out by a shader; it has no pictures or models. The new tavern was tried on
+macOS and Windows (2026-12-28), not yet on the other platforms.
 
 ## When to use it
 

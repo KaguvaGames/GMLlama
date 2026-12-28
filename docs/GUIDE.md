@@ -88,10 +88,14 @@ A **grammar** (GBNF, llama.cpp's grammar format) lets the model write nothing bu
 fit; at worst the answer is cut by `max_tokens`.
 
 ```gml
-_s.grammar = llama_grammar_choice(["friendly", "suspicious", "angry"]);   // one of these, nothing else
+_s.grammar = llama_grammar_choice([" friendly", " suspicious", " angry"]);   // one of these, nothing else
 _s.json = true;               // any JSON object
 _s.json_schema = @'{"type":"object","properties":{"gold":{"type":"integer","minimum":0,"maximum":99}},"required":["gold"]}';
 ```
+
+The space in front of each choice matters after `llama_complete`: models read and write " angry" as one piece. End the
+prompt with `is:`, without a space, start the choices with one, and `string_trim` the answer. With the space at the end
+of the prompt instead, Qwen2.5 1.5B answered "angry" to everything, "Good evening" included.
 
 `LlamaResult.json_valid` says the text parsed as JSON; `llama_result_json(result)` gives the struct. A schema that
 llama.cpp can't turn into a grammar answers `LlamaStatus.BadGrammar`.

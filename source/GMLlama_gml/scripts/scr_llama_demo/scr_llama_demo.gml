@@ -10,9 +10,11 @@ function demo_speaker_model()
     if (global.demo_speaker < 0)
     {
         var _big = os_browser == browser_not_a_browser && file_exists(DEMO_BIG_MODEL);
-        global.demo_speaker_name = _big ? "Qwen2.5 0.5B" : "SmolLM 135M";
-        global.demo_speaker = llama_model_load(_big ? DEMO_BIG_MODEL : DEMO_CHAT_MODEL, undefined, function(_i)
+        var _own = os_browser == browser_not_a_browser ? environment_get_variable("GMLLAMA_MODEL") : "";     // any other .gguf file
+        global.demo_speaker_name = _own != "" ? filename_name(_own) : (_big ? "Qwen2.5 0.5B" : "SmolLM 135M");
+        global.demo_speaker = llama_model_load(_own != "" ? _own : (_big ? DEMO_BIG_MODEL : DEMO_CHAT_MODEL), undefined, function(_i)
         {
+            if (_i.ready) global.demo_speaker_device = _i.device == LlamaDevice.Graphics ? _i.device_name : "the processor";
             if (_i.ready) demo_log("speaker: " + _i.name + ", " + string(_i.threads) + " threads, " + (_i.device == LlamaDevice.Graphics ? _i.device_name : "processor") + ", " + string(round(_i.load_ms)) + " ms");
             else global.demo_speaker_error = _i.error_message;
         });
@@ -143,4 +145,17 @@ function demo_next()
     global.autotest = false;
     demo_log("done RESULT=" + (global.demo_failed == 0 ? "PASS" : "FAIL") + " passed=" + string(global.demo_passed) + " failed=" + string(global.demo_failed));
     if (os_browser == browser_not_a_browser) game_end();
+}
+
+/// The widest of `_sizes` (small to large) that the graphics card draws 30 times a second: measured once, at the start. _draw(width) draws the scene on a
+/// surface that wide and returns the surface; reading a point of it makes the graphics card finish
+function demo_best_width(_sizes, _draw)
+{
+    surface_getpixel(_draw(320), 2, 2);             // the first picture also makes the shader ready
+    var _t0 = get_timer(), _s = -1;
+    repeat (4) _s = _draw(480);
+    surface_getpixel(_s, 2, 2);
+    var _ms = (get_timer() - _t0) / 4000, _best = _sizes[0];
+    for (var _i = 1; _i < array_length(_sizes); _i++) if (_ms * sqr(_sizes[_i] / 480) < 32) _best = _sizes[_i];
+    return _best;
 }

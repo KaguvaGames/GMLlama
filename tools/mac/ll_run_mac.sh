@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds the GMLlama demo for macOS with Igor (VM) and runs its autotest in the logged-in desktop session.
 #     bash tools/mac/ll_run_mac.sh [work folder]
-# Builds libGMLlama.dylib first (ll_dylib.sh), unless SKIP_DYLIB is set.
+# Builds libGMLlama.dylib first (ll_dylib.sh), unless SKIP_DYLIB is set. BUILD_ONLY=1: no autotest run.
 # Igor then makes and signs the .app, which fails over SSH (the keychain is locked), but the game data
 # (assets/game.ios + the extension and included files) is done by then and the runner only needs that.
 set -u
@@ -30,6 +30,7 @@ echo "build ok"
 cp "$BIN/assets/game.ios" "$BIN/game.ios"; DATA="$BIN/game.ios"
 ls "$BIN" | grep -E "dylib|gguf" | tr '\n' ' '; echo
 
+if [ "${BUILD_ONLY:-}" != "" ]; then exit 0; fi
 echo "== run"
 SAVE="$HOME/Library/Application Support/com.yoyogames.macyoyorunner"
 rm -f "$SAVE"/gmllama_autotest_*

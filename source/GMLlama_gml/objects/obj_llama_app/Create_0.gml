@@ -7,6 +7,7 @@ global.demo_go = -1;
 global.demo_asking = undefined;
 global.demo_speaker = -1;
 global.demo_speaker_name = "";
+global.demo_speaker_device = "";
 global.demo_speaker_error = "";
 global.window_w = 0;
 global.window_h = 0;
@@ -33,6 +34,9 @@ global.demo_pages = [
 // the autotest: the self-test first, then a picture of every page
 global.demo_test_order = [3, 1, 2, 0];
 global.demo_test_order_at = 0;
-global.demo_page = global.autotest ? 3 : 0;
+// GMLLAMA_SHOW=1: the inn makes a film of itself, pictures in the folder show (tools/mac/ll_show_mac.sh)
+global.demo_show = os_browser == browser_not_a_browser && environment_get_variable("GMLLAMA_SHOW") != "";
+if (global.demo_show) global.autotest = false;
+global.demo_page = global.demo_show ? 1 : (global.autotest ? 3 : 0);
 page = global.demo_pages[global.demo_page].make();
 page_time = 0;
