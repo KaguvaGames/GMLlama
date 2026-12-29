@@ -70,7 +70,7 @@ llama_chat_say(chat, "The stranger shows you a bloody sword.", _s, function(_r)
 1. Copy the extensions `GMLlama` and `ExtensionCore`, and the scripts `GMLlama_API`, `GMLlama_Tools`, `ExtensionCore_api` and `ExtensionCore_exports`.
 2. Put a GGUF model into the included files (or download it on first start), with a lower-case name. `bash tools/fetch_models.sh` gets the demo's.
 3. HTML5 only: include the four files in `llama/web` too.
-4. Credits: "Uses GMLlama by Kaguva Games" ([LICENSE](LICENSE)), the text of [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt), and what your model's licence asks.
+4. Credits: "Uses GMLlama by Kaguva" ([LICENSE](LICENSE)), the text of [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt), and what your model's licence asks.
 
 ## Status
 
@@ -131,5 +131,5 @@ the work; for models up to about 1B that is fast enough.
 
 ## Support
 
-GMLlama is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva Games
+GMLlama is free, also in games that you sell (see the licence). If it helps your game, you can support Kaguva
 on Ko-fi: https://ko-fi.com/kaguva. Tips pay for new extensions and test devices. They are never required.
