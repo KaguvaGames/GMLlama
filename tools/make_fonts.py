@@ -1,15 +1,18 @@
 """Bakes the demo's two font resources from tools/assets/notosans-regular.ttf (OFL, a subset: U+0020 - U+03FF, with the
 phonetic letters). Font resources, because an HTML5 game can't draw a font that font_add made. Needs Pillow and fontTools.
 
-    python tools/make_fonts.py        then: python tools/gen_project.py
+    python tools/make_fonts.py [name...]       then: python tools/gen_project.py
+fnt_llama_film, for the 1920 x 1080 promo film, has only U+0020 - U+00FF (English, Spanish, French...).
 """
+import sys
 import os
 from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TTF = os.path.join(ROOT, "tools", "assets", "notosans-regular.ttf")
-FONTS = {"fnt_llama": (20, 26), "fnt_llama_big": (32, 43)}  # name -> size in points, in pixels
+FONTS = {"fnt_llama": (20, 26), "fnt_llama_big": (32, 43), "fnt_llama_film": (44, 58)}  # name -> size in points, in pixels
+LAST = {"fnt_llama_film": 0xFF}  # the last letter, when not all of them
 W = 1024
 
 
@@ -21,7 +24,8 @@ def bake(name, points, pixels):
     draw = ImageDraw.Draw(im)
     x = y = 2
     rows = []
-    for c in sorted(TTFont(TTF).getBestCmap()):
+    last = LAST.get(name, 0x10FFFF)
+    for c in sorted(c for c in TTFont(TTF).getBestCmap() if c <= last):
         ch = chr(c)
         left, _t, right, _b = font.getbbox(ch)
         w = max(1, right - left)
@@ -71,7 +75,7 @@ def bake(name, points, pixels):
   },
   "pointRounding":0,
   "ranges":[
-    {"lower":32,"upper":1023,},
+    {"lower":32,"upper":%d,},
   ],
   "regenerateBitmap":false,
   "resourceType":"GMFont",
@@ -86,9 +90,10 @@ def bake(name, points, pixels):
   },
   "TTFName":"",
   "usesSDF":false,
-}''' % (name, ascent, "\n".join(rows), height, name, points))
+}''' % (name, ascent, "\n".join(rows), height, name, min(last, 1023), points))
     print(name, len(rows), "letters,", im.size, os.path.getsize(os.path.join(folder, name + ".png")) // 1024, "KB")
 
 
 for n, (pt, px) in FONTS.items():
-    bake(n, pt, px)
+    if len(sys.argv) < 2 or n in sys.argv[1:]:
+        bake(n, pt, px)

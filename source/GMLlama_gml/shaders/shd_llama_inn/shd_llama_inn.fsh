@@ -5,6 +5,8 @@ uniform vec4 u_view;  // width / height, seconds, camera to the side, camera up
 uniform vec4 u_face;  // mouth open 0..1, smile -1..1, brows -1 worried .. 1 angry, eyes open 0..1
 uniform vec4 u_head;  // turned to the side, nodding, tilted, looking to the side
 uniform vec4 u_light; // candles, moonlight, red, how far she leans forward
+uniform vec4 u_cam;   // the camera: moved sideways, moved up, distance (1 as usual, 0.5 half as far), turned round her (sideways, the camera only)
+uniform vec4 u_who;   // 0 Mara the bear .. 1 Grim the badger, how far the room key has slid to the traveller, -, -
 
 float g_mat;
 
@@ -197,6 +199,18 @@ float inn(vec3 p)
     take(d, can(n + vec3(0.0, 0.15, 0.0), 0.02, 0.13, 0.01), 15.0);
     take(d, can(n - vec3(0.0, 0.45, 0.0), 0.3, 0.008, 0.004), 15.0);
     take(d, length(n) - 0.085, 14.0);
+    // the room key: it lies by her right paw and slides across the counter to the traveller
+    vec3 kp = p - mix(vec3(0.30, 0.355, -0.40), vec3(0.02, 0.355, -0.56), u_who.y);
+    if (dot(kp, kp) < 0.16)
+    {
+        kp.xz = turn(0.55 + 1.9 * u_who.y) * kp.xz;
+        kp /= 1.6;
+        float key = length(vec2(length(kp.xz - vec2(-0.085, 0.0)) - 0.042, kp.y)) - 0.013;
+        key = min(key, box(kp - vec3(0.035, 0.0, 0.0), vec3(0.085, 0.011, 0.011), 0.006));
+        key = min(key, box(kp - vec3(0.095, 0.0, 0.022), vec3(0.012, 0.010, 0.022), 0.004));
+        key = min(key, box(kp - vec3(0.062, 0.0, 0.017), vec3(0.010, 0.010, 0.016), 0.004));
+        take(d, key * 1.6, 23.0);
+    }
     return d;
 }
 
@@ -256,11 +270,14 @@ vec3 flame(vec3 o, vec3 d, vec3 at, float hit, float n)
 void main()
 {
     vec2 s = (v_uv * 2.0 - 1.0) * vec2(u_view.x, -1.0);
-    vec3 o = vec3(u_view.z, 1.42 + u_view.w, -4.1);
-    vec3 look = normalize(vec3(0.0 + u_view.z * 0.25, 1.20, 0.4) - o);
+    vec3 at = vec3(u_view.z * 0.25 + u_cam.x, 1.20 + u_cam.y, 0.4);
+    vec3 o = vec3(u_view.z + u_cam.x, 1.42 + u_view.w + u_cam.y, -4.1);
+    o = at + (o - at) * u_cam.z;
+    o.xz = at.xz + turn(-u_cam.w) * (o.xz - at.xz);
+    vec3 look = normalize(at - o);
     vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), look));
     vec3 d = normalize(look * 2.75 + right * s.x + cross(look, right) * s.y);
-    float t = 2.6;
+    float t = 2.6 * min(u_cam.z, 1.0) * 0.9;
     float h = 1.0;
     for (int i = 0; i < 96; i++)
     {
@@ -276,8 +293,22 @@ void main()
     float shine = 0.08;
     float fuzz = 0.0;
     vec3 glow = vec3(0.0);
-    if (m < 1.5) { c = vec3(0.36, 0.185, 0.085) * (0.8 + 0.4 * value2(p.xy * 60.0 + p.z * 30.0)); fuzz = 0.8; shine = 0.03; }
-    else if (m < 2.5) { c = vec3(0.70, 0.50, 0.31) * (0.88 + 0.24 * value2(p.xy * 60.0)); fuzz = 0.5; shine = 0.03; }
+    float grim = u_who.x;
+    if (m < 1.5)
+    {
+        c = mix(vec3(0.36, 0.185, 0.085), vec3(0.11, 0.105, 0.11), grim) * (0.8 + 0.4 * value2(p.xy * 60.0 + p.z * 30.0));
+        // a badger's white stripes over the head
+        if (grim > 0.0)
+        {
+            vec3 q = to_head(p + vec3(0.0, 0.13, 0.0));
+            float stripe = smoothstep(0.085, 0.060, abs(q.x)) * smoothstep(-0.20, -0.10, q.y);
+            stripe = max(stripe, smoothstep(0.05, 0.03, abs(abs(q.x) - 0.30 + 0.25 * q.y)) * step(-0.25, q.y) * step(q.y, 0.30) * step(q.z, 0.0));
+            c = mix(c, vec3(0.80, 0.78, 0.74) * (0.85 + 0.3 * value2(p.xy * 60.0)), stripe * grim);
+        }
+        fuzz = 0.8;
+        shine = 0.03;
+    }
+    else if (m < 2.5) { c = mix(vec3(0.70, 0.50, 0.31), vec3(0.78, 0.76, 0.72), grim) * (0.88 + 0.24 * value2(p.xy * 60.0)); fuzz = 0.5; shine = 0.03; }
     else if (m < 3.5) { c = vec3(0.035, 0.022, 0.02); shine = 1.4; }
     else if (m < 4.5)
     {
@@ -291,7 +322,7 @@ void main()
         shine = 1.6;
     }
     else if (m < 5.5) { c = vec3(0.10, 0.018, 0.015); shine = 0.0; }
-    else if (m < 6.5) { c = vec3(0.10, 0.23, 0.17) * (0.85 + 0.3 * value2(p.xy * 90.0)); fuzz = 0.2; }
+    else if (m < 6.5) { c = mix(vec3(0.10, 0.23, 0.17), vec3(0.30, 0.09, 0.06), grim) * (0.85 + 0.3 * value2(p.xy * 90.0)); fuzz = 0.2; }
     else if (m < 7.5) { c = vec3(0.78, 0.72, 0.60) * (0.9 + 0.2 * value2(p.xy * vec2(120.0, 40.0))); fuzz = 0.15; }
     else if (m < 8.5) { c = vec3(0.80, 0.55, 0.15); shine = 1.2; }
     else if (m < 9.5) { c = vec3(0.13, 0.06, 0.03); }
@@ -331,6 +362,7 @@ void main()
         shine = 0.6;
     }
     else if (m < 20.5) { c = vec3(0.62, 0.17, 0.17); shine = 0.6; }
+    else if (m > 22.5) { c = vec3(0.86, 0.60, 0.20); shine = 1.8; glow = vec3(0.10, 0.06, 0.01) * u_light.x; }
     else if (m < 21.5) { float r = hash1(vec2(floor(p.x / 0.27), 7.0)); c = mix(vec3(0.42, 0.10, 0.08), vec3(0.10, 0.17, 0.30), r); }
     else
     {

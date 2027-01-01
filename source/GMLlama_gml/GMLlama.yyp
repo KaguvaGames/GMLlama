@@ -47,6 +47,7 @@
     {"id":{"name":"shd_llama_inn","path":"shaders/shd_llama_inn/shd_llama_inn.yy",},},
     {"id":{"name":"fnt_llama","path":"fonts/fnt_llama/fnt_llama.yy",},},
     {"id":{"name":"fnt_llama_big","path":"fonts/fnt_llama_big/fnt_llama_big.yy",},},
+    {"id":{"name":"fnt_llama_film","path":"fonts/fnt_llama_film/fnt_llama_film.yy",},},
     {"id":{"name":"obj_llama_app","path":"objects/obj_llama_app/obj_llama_app.yy",},},
     {"id":{"name":"rm_llama_demo","path":"rooms/rm_llama_demo/rm_llama_demo.yy",},},
   ],
